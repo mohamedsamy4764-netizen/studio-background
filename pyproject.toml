@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "studio-background"
+version = "1.0.0"
+description = "Replace the backdrop of studio portraits in batches: cutout, new background, sizes, Lightroom and Photoshop."
+requires-python = ">=3.10"
+
+# On Windows these become .exe files that Lightroom can open (After Export and Edit In).
+[project.gui-scripts]
+studio-background = "studio_launcher:main"
+studio-background-edit-in = "studio_launcher:main_inplace"
+
+[tool.setuptools]
+package-dir = {"" = "app"}
+py-modules = ["studio_launcher"]

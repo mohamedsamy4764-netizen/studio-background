@@ -1,0 +1,7 @@
+data/
+dist/
+.venv/
+__pycache__/
+._*
+.DS_Store
+*.app
