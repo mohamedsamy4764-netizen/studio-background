@@ -391,6 +391,25 @@ def to_data_url(img, q=90) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+_single = {"seq": 0}
+_single_lock = threading.Lock()
+
+
+def cut_one(f: Path, sf: dict):
+    """While stopped: cut only the photo being looked at, one at a time, newest wins."""
+    with lock:
+        _single["seq"] += 1
+        me = _single["seq"]
+    with _single_lock:
+        if _single["seq"] != me:
+            return False          # the user already moved to another photo
+        if not job["running"]:
+            photoshop_mod.cancel_event.clear()   # an old Stop shouldn't block this one photo
+        engine.get_mask(f, sf)
+    bump()
+    return True
+
+
 def preview(body: dict):
     s = engine.merged(body.get("settings"))
     f = Path(body.get("path", ""))
@@ -400,10 +419,10 @@ def preview(body: dict):
     vi = int(body.get("variant", -1))
     variant = s["variants"][vi] if 0 <= vi < len(s["variants"]) else dict(engine.DEFAULT_VARIANT, resize="none")
     long = max(400, min(8000, int(body.get("long") or 1600)))
-    if not run_state["active"] and not engine.is_cut(f, sf):
+    if not run_state["active"] and not engine.is_cut(f, sf) and not cut_one(f, sf):
         img, _ = engine.open_image(f, max_long=long)
         W, H = engine.full_size(f)
-        return {"needs_start": True, "before": to_data_url(img), "after": to_data_url(img), "flags": [],
+        return {"skipped": True, "before": to_data_url(img), "after": to_data_url(img), "flags": [],
                 "note": "", "same_frame": True, "full": [W, H], "size": list(img.size)}
     key = (str(f), f.stat().st_mtime_ns, sf["model"], bool(sf["hair"]), long)
     hit = _pv_cache.get(key)
@@ -431,8 +450,8 @@ def layers(body: dict):
     if not f.is_file():
         raise engine.UserError("الصورة دي مش موجودة.")
     sf = engine.with_override(s, overrides().get(str(f)))
-    if not run_state["active"] and not engine.is_cut(f, sf):
-        raise engine.UserError("الصورة دي لسه ما اتقصتش. دوس «ابدأ» الأول.")
+    if not run_state["active"] and not engine.is_cut(f, sf) and not cut_one(f, sf):
+        raise engine.UserError("اتنقلت لصورة تانية.")
     mask, fgfix, meta = engine.get_mask(f, sf)
     W, H = engine.full_size(f)
     img, _ = engine.open_image(f, max_long=1100)
@@ -646,12 +665,10 @@ class Handler(BaseHTTPRequestHandler):
                     notify("Studio Background", "Lightroom بعت PSD. خلّي صيغة Edit In تبقى TIFF.")
                     raise engine.UserError("خلّي صيغة Edit In في Lightroom تبقى TIFF.")
                 enqueue("inplace", s, files, None, label="Lightroom Edit In")
-            else:
-                files, plan = engine.validate(s)
-                enqueue("export", s, files, plan, label="Lightroom")
+            print(f"[inbox] {time.strftime('%H:%M:%S')} Lightroom sent {len(files)} photos", flush=True)
             with lock:
                 version["settings"] += 1
-                version["reason"] = "lightroom"
+                version["reason"] = "lightroom_ip" if b.get("inplace") else "lightroom"
             bump()
             if time.time() - last_client["t"] > 6:
                 webbrowser.open(f"http://127.0.0.1:{self.server.server_address[1]}/")

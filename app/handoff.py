@@ -29,6 +29,12 @@ def ping(p: int) -> bool:
 def main():
     inplace = "--inplace" in sys.argv[1:]
     files = [a for a in sys.argv[1:] if a and a != "--inplace"]
+    try:
+        DATA.mkdir(exist_ok=True)
+        with open(DATA / "server.log", "a", encoding="utf-8") as f:
+            f.write(f"[handoff] {time.strftime('%Y-%m-%d %H:%M:%S')} got {len(files)} files{' (edit in)' if inplace else ''}\n")
+    except Exception:
+        pass
     p = port()
     if not ping(p):
         DATA.mkdir(exist_ok=True)

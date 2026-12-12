@@ -14,7 +14,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 -apple-system,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;user-select:none}
 input,select,textarea{user-select:text}
-.app{display:grid;grid-template-rows:46px minmax(0,1fr) auto;height:100vh}
+.app{display:grid;grid-template-rows:46px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100vh;width:100vw;overflow:hidden}
 button{font:inherit;color:var(--ink);background:#333;border:1px solid #3d3d3d;border-radius:6px;height:28px;padding:0 11px;cursor:pointer;white-space:nowrap}
 button:hover{background:#3b3b3b;color:var(--hi)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
@@ -107,7 +107,7 @@ header .src{color:var(--ink2);max-width:320px;overflow:hidden;text-overflow:elli
 .empty-state b{color:var(--hi);font-size:15px;display:block;margin-bottom:4px}
 .empty-state .row{justify-content:center;margin-top:10px}
 
-.bottom{background:#202020;border-top:1px solid #111}
+.bottom{background:#202020;border-top:1px solid #111;min-width:0;overflow:hidden}
 .jobbar{display:flex;align-items:center;gap:10px;padding:6px 12px;border-bottom:1px solid #191919;min-height:36px}
 .runbtn{height:30px;padding:0 16px;font-weight:600;border-radius:7px}
 .runbtn.start{background:#E8E8E8;color:#151515;border-color:#E8E8E8}
@@ -119,8 +119,8 @@ header .src{color:var(--ink2);max-width:320px;overflow:hidden;text-overflow:elli
 .prog{flex:0 0 180px;height:4px;background:#3a3a3a;border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:#DADADA;transition:width .3s}
 .strip-hd{display:flex;align-items:center;gap:8px;padding:5px 12px 0}
-.strip{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 10px;height:100px;align-items:center}
-.strip::-webkit-scrollbar{height:8px}.strip::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:4px}
+.strip{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 12px 10px;height:100px;align-items:center;min-width:0;max-width:100%;scroll-behavior:smooth}
+.strip::-webkit-scrollbar{height:10px}.strip::-webkit-scrollbar-track{background:#1a1a1a;border-radius:5px}.strip::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:4px}
 .th{position:relative;flex:none;height:78px;min-width:52px;border-radius:3px;overflow:hidden;background:#2c2c2c;cursor:pointer;outline:1px solid #2c2c2c}
 .th img{height:78px;display:block}
 .th.sel{outline:2px solid #fff;outline-offset:1px}
@@ -354,7 +354,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#333;bord
 
 <div class="bottom">
   <div class="jobbar" id="jobbar">
-    <button class="runbtn start hide" id="runBtn" title="ابدأ أو وقّف الشغل على الصور">▶ ابدأ</button>
+    <button class="runbtn start hide" id="runBtn" title="يجهّز كل الصور ورا بعض. من غيره، الصورة اللي واقف عليها بس هي اللي بتتقص.">▶ جهّز كل الصور</button>
     <span class="txt" id="jobTxt">جاهز</span>
     <div class="prog hide" id="prog"><i id="progFill"></i></div>
     <button class="hide" id="jobCancel">وقّف</button>
@@ -736,8 +736,9 @@ function renderStrip(){
     || `<div class="note" style="padding:0 6px">${FILES.length ? "مفيش صور هنا." : ""}</div>`;
   const nFlag = FILES.filter(f=>f.status==="flag").length, nErr = FILES.filter(f=>f.status==="error").length, nPend = FILES.filter(f=>f.status==="pending").length;
   $("#countTxt").textContent = FILES.length ? `${photos(FILES.length)}${nFlag?` · ${nFlag} محتاجة مراجعة`:""}${nErr?` · ${nErr} فيها مشكلة`:""}${nPend?(ACTIVE?` · ${nPend} لسه بتتجهّز`:` · ${nPend} ما اتقصتش`):""}` : "";
-  const s = el.querySelector(".sel"); if(s) s.scrollIntoView({block:"nearest", inline:"nearest"});
+  const s = el.querySelector(".sel"); if(s) s.scrollIntoView({block:"nearest", inline:"center"});
 }
+$("#strip").addEventListener("wheel", e=>{ const el=e.currentTarget; if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ e.preventDefault(); el.scrollBy({left:(document.dir==="rtl"||getComputedStyle(el).direction==="rtl"?-1:1)*e.deltaY*2, behavior:"auto"}); } }, {passive:false});
 $("#strip").addEventListener("click", e=>{ const t = e.target.closest(".th"); if(t) select(+t.dataset.i); });
 $$("#filterSeg button").forEach(b=>b.addEventListener("click",()=>{ filter=b.dataset.v; $$("#filterSeg button").forEach(x=>x.classList.toggle("on", x===b)); renderStrip(); }));
 function select(i){ if(i<0||i>=FILES.length||i===cur) return; cur=i; renderStrip(); render(); renderReview(); schedulePreview(0); }
@@ -766,12 +767,12 @@ async function runPreview(){
   const f = curFile();
   if(!f){ showStage(); return; }
   const token = ++pvToken;
-  const slow = setTimeout(()=>{ if(token===pvToken && (ACTIVE || f.status!=="pending")) busy(f.status==="pending" ? "بيقص الصورة… أول مرة بس بينزّل موديل القص (حوالي ١ جيجا)، فممكن تاخد كام دقيقة." : "بيحدّث المعاينة…"); }, f.status==="pending" ? 0 : 450);
+  const slow = setTimeout(()=>{ if(token===pvToken) busy(f.status==="pending" ? (ACTIVE ? "بيقص الصورة…" : "بيقص الصورة دي بس…") : "بيحدّث المعاينة…"); }, f.status==="pending" ? 0 : 450);
   try{
     const r = await api("/api/preview", {settings:S, path:f.path, variant:pvVariant, long:previewLong()});
     if(token!==pvToken) return;
     pvData = r; showPreview();
-    $("#needStart").classList.toggle("hide", !r.needs_start);
+    $("#needStart").classList.add("hide");
     if(f.status==="pending") loadFiles();
   }catch(e){ if(token===pvToken){ busy(null); toast(e.message); } }
   finally{ clearTimeout(slow); if(token===pvToken) busy(null); }
@@ -945,13 +946,13 @@ async function poll(){
   const rb = $("#runBtn");
   rb.classList.toggle("hide", !FILES.length && !running);
   const working = ACTIVE || running;
-  rb.textContent = working ? "⏸ وقّف" : "▶ ابدأ";
+  rb.textContent = working ? "⏸ وقّف" : "▶ جهّز كل الصور";
   rb.classList.toggle("start", !working); rb.classList.toggle("stop", working);
   if(j.out_dir) lastOut = j.out_dir;
   $("#progFill").style.width = (j.total ? Math.round(j.done/j.total*100) : 0) + "%";
   const eta = j.eta!=null && running ? ` · فاضل ${mins(j.eta)}` : "";
   const pend = FILES.filter(f=>f.status==="pending").length;
-  let t = !ACTIVE && pend ? `واقف. ${photos(pend)} لسه ما اتقصتش، دوس «ابدأ» لما تكون جاهز.` : "جاهز";
+  let t = !ACTIVE && pend ? `${photos(pend)} لسه ما اتقصتش. الصورة اللي واقف عليها بس هي اللي بتتقص.` : "جاهز";
   if(running && j.kind==="prepare") t = `${j.phase==="بيجهّز"?"بيجهّز الصور للمعاينة":j.phase} ${j.done}/${j.total}${eta}`;
   else if(running) t = `${j.label==="Lightroom"?"جاية من Lightroom · ":""}Export ${j.done}/${j.total}${j.phase!=="شغال"&&j.phase!=="بيبدأ"?" · "+j.phase:""}${eta}${st.queue?` · ${st.queue} في الانتظار`:""}`;
   else if(j.kind==="export" && j.phase==="خلص") t = `خلص الـ export: ${photos(j.done)}${j.errors.length?`، و${j.errors.length} فيها مشكلة`:""}.`;
@@ -963,7 +964,8 @@ async function poll(){
     if(st.notice && st.notice.id !== lastNotice){ if(lastNotice !== -1 && st.notice.text) toast(st.notice.text, 8000); lastNotice = st.notice.id; }
   srev = st.settings_rev; clearTimeout(saveT);
     const r = await api("/api/init"); S = r.settings; render(); await loadFiles(true);
-    if(st.settings_reason==="lightroom") toast("وصلت صور من Lightroom، وبيتعمل لها export دلوقتي.");
+    if(st.settings_reason==="lightroom"){ toast(ACTIVE ? `وصلت ${photos(FILES.length)} من Lightroom.` : `وصلت ${photos(FILES.length)} من Lightroom. اظبط على صورة، ولما تكون جاهز دوس «جهّز كل الصور».`, 7000); window.focus(); }
+    else if(st.settings_reason==="lightroom_ip") toast("وصلت صور من Lightroom Edit In، وبتتعدّل دلوقتي.");
     else if(st.settings_reason) toast(st.settings_reason, 5000);
   }
   if(st.notice && st.notice.id !== lastNotice){ if(lastNotice !== -1 && st.notice.text) toast(st.notice.text, 8000); lastNotice = st.notice.id; }
@@ -976,7 +978,7 @@ let ACTIVE = false;
 async function toggleRun(){
   const working = ACTIVE || !$("#prog").classList.contains("hide");
   try{
-    if(working){ await api("/api/stop", {}); ACTIVE = false; toast("وقف. مفيش أي صورة هتتقص لحد ما تدوس «ابدأ».", 3500); }
+    if(working){ await api("/api/stop", {}); ACTIVE = false; toast("وقف. من دلوقتي الصورة اللي واقف عليها بس هي اللي هتتقص.", 3500); }
     else { await api("/api/start", S); ACTIVE = true; $("#needStart").classList.add("hide"); schedulePreview(0); }
   }catch(e){ toast(e.message); }
   poll();
