@@ -737,15 +737,23 @@ def face_meta(path: Path) -> dict:
 def get_mask(path: Path, s: dict) -> tuple[Image.Image, Image.Image | None, dict]:
     """Subject mask at full size (cached), the edge colours if any, and the checks.
     Uses Photoshop when it is there and allowed; if Photoshop fails, falls back to ours."""
+    import photoshop
     engine = effective_engine(s)
     if engine == "photoshop":
         try:
             return _get_mask(path, s, "photoshop")
-        except UserError:
+        except (UserError, photoshop.Cancelled):
             raise
         except Exception as e:
             _photoshop_failed(str(e))
+            if photoshop.cancel_event.is_set():
+                raise photoshop.Cancelled()
     return _get_mask(path, s, "local")
+
+
+def is_cut(path: Path, s: dict) -> bool:
+    """Is this photo already cut (so showing it costs nothing)?"""
+    return cached_meta(path, s) is not None
 
 
 def cutter_used(path: Path, s: dict) -> str:
@@ -780,6 +788,9 @@ def _get_mask(path: Path, s: dict, engine: str):
                 return mask, fg, meta
             except Exception:
                 pass
+        import photoshop
+        if photoshop.cancel_event.is_set():   # Stop was pressed: don't start cutting
+            raise photoshop.Cancelled()
         mask, fg = _compute_mask(path, s, engine)
         meta = analyze(mask)
         meta.update(face_meta(path))

@@ -305,9 +305,19 @@
     "سيب الشباك ده مفتوح طول ما إنت شغال. اقفله لما تخلص.": "Keep this window open while you work. Close it when you're done.",
     "ما قدرناش نجهّز برنامج Lightroom:": "Couldn't prepare the Lightroom helper:",
     "فولدر البرنامج مش موجود. لو هو على هارد خارجي، وصّل الهارد وجرّب تاني.": "The app folder is missing. If it is on an external drive, connect the drive and try again.",
-    "رجّعت اختيار الصور بتاعك (33 صورة).": "Your photo selection was restored (33 photos)."
+    "رجّعت اختيار الصور بتاعك (33 صورة).": "Your photo selection was restored (33 photos).",
+    "▶ ابدأ": "▶ Start",
+    "⏸ وقّف": "⏸ Stop",
+    "ابدأ أو وقّف الشغل على الصور": "Start or stop working on the photos",
+    "دي الصورة الأصلية. البرنامج مش هيقص حاجة غير لما تدوس «ابدأ».": "This is the original photo. Nothing gets cut until you press Start.",
+    "وقف. مفيش أي صورة هتتقص لحد ما تدوس «ابدأ».": "Stopped. No photo will be cut until you press Start.",
+    "الصورة دي لسه ما اتقصتش. دوس «ابدأ» الأول.": "This photo isn't cut yet. Press Start first."
   },
   "patterns": [
+    [
+      "^واقف\\. (.+) لسه ما اتقصتش، دوس «ابدأ» لما تكون جاهز\\.$",
+      "Stopped. $1 not cut yet; press Start when you're ready."
+    ],
     [
       "الصور الشفافة هتتحفظ في: ",
       "Transparent PNGs go to: "
@@ -451,6 +461,10 @@
     [
       "Studio Background شغال على ",
       "Studio Background is running at "
+    ],
+    [
+      "(\\d+) ما اتقصتش",
+      "$1 not cut yet"
     ]
   ]
 }

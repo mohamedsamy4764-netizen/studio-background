@@ -64,6 +64,13 @@ class PhotoshopError(Exception):
     pass
 
 
+class Cancelled(Exception):
+    """The person pressed Stop."""
+
+
+cancel_event = threading.Event()   # set by the app when the person presses Stop
+
+
 def installed() -> str | None:
     """Path of the newest Photoshop app, or None."""
     if IS_WIN:
@@ -93,9 +100,13 @@ def _run_jsx_windows(jsx: Path, timeout: float) -> str:
 
     t = threading.Thread(target=work, daemon=True)
     t.start()
-    t.join(timeout)
-    if t.is_alive():
-        raise PhotoshopError("Photoshop اتأخر جداً في الرد.")
+    t0 = time.time()
+    while t.is_alive():
+        if cancel_event.is_set():
+            raise Cancelled()
+        if time.time() - t0 > timeout:
+            raise PhotoshopError("Photoshop اتأخر جداً في الرد.")
+        t.join(0.2)
     if "e" in error:
         raise PhotoshopError(f"Photoshop رجّع خطأ: {str(error['e'])[:160]}")
     return result.get("v", "")
@@ -162,10 +173,22 @@ def mask(image_path: Path, timeout: float = 240) -> "Image.Image":
             script = (f'with timeout of {int(timeout)} seconds\n'
                       f'tell application id "{BUNDLE_ID}" to do javascript file (POSIX file "{jsx}")\n'
                       f'end timeout')
-            try:
-                r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=timeout + 15)
-            except subprocess.TimeoutExpired:
-                raise PhotoshopError("Photoshop اتأخر جداً في الرد.")
+            proc = subprocess.Popen(["osascript", "-e", script], stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True)
+            t0 = time.time()
+            while proc.poll() is None:
+                if cancel_event.is_set():
+                    proc.kill()
+                    raise Cancelled()
+                if time.time() - t0 > timeout + 15:
+                    proc.kill()
+                    raise PhotoshopError("Photoshop اتأخر جداً في الرد.")
+                time.sleep(0.2)
+            out_s, err_s = proc.communicate()
+
+            class _R:
+                returncode, stdout, stderr = proc.returncode, out_s, err_s
+            r = _R()
             res = (r.stdout or "").strip()
         if r is not None and r.returncode != 0:
             err = (r.stderr or "").strip()

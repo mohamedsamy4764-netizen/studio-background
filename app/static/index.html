@@ -109,6 +109,12 @@ header .src{color:var(--ink2);max-width:320px;overflow:hidden;text-overflow:elli
 
 .bottom{background:#202020;border-top:1px solid #111}
 .jobbar{display:flex;align-items:center;gap:10px;padding:6px 12px;border-bottom:1px solid #191919;min-height:36px}
+.runbtn{height:30px;padding:0 16px;font-weight:600;border-radius:7px}
+.runbtn.start{background:#E8E8E8;color:#151515;border-color:#E8E8E8}
+.runbtn.start:hover{background:#fff}
+.runbtn.stop{background:#4a2423;color:#ffd9d7;border-color:#6a3230}
+.runbtn.stop:hover{background:#5a2b29}
+.needstart{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(20,20,20,.88);border:1px solid #444;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:12px;color:#eee;font-size:13px;white-space:nowrap}
 .jobbar .txt{color:var(--ink2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prog{flex:0 0 180px;height:4px;background:#3a3a3a;border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:#DADADA;transition:width .3s}
@@ -335,6 +341,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#333;bord
       <span class="tag hide" id="tagB" style="right:8px">قبل</span><span class="tag hide" id="tagA" style="left:8px">بعد</span>
     </div>
     <div class="busy hide" id="busy"><span class="spin"></span><span id="busyTxt"></span></div>
+    <div class="needstart hide" id="needStart"><span>دي الصورة الأصلية. البرنامج مش هيقص حاجة غير لما تدوس «ابدأ».</span><button class="runbtn start" id="needStartBtn">▶ ابدأ</button></div>
     <div class="empty-state hide" id="empty">
       <b>ابدأ باختيار الصور</b>
       اختار الفولدر اللي عملت فيه export من Lightroom، أو صور بعينها.<br>
@@ -347,6 +354,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#333;bord
 
 <div class="bottom">
   <div class="jobbar" id="jobbar">
+    <button class="runbtn start hide" id="runBtn" title="ابدأ أو وقّف الشغل على الصور">▶ ابدأ</button>
     <span class="txt" id="jobTxt">جاهز</span>
     <div class="prog hide" id="prog"><i id="progFill"></i></div>
     <button class="hide" id="jobCancel">وقّف</button>
@@ -727,7 +735,7 @@ function renderStrip(){
   el.innerHTML = vis.map(([f,i])=>`<div class="th${i===cur?" sel":""}" data-i="${i}" title="${esc(f.name)}"><img loading="lazy" src="/api/thumb?size=160&path=${encodeURIComponent(f.path)}" alt=""><span class="dot ${f.status}"></span>${f.exported?'<span class="ex">✓</span>':""}${f.override?'<span class="ov" title="ليها إعدادات قص خاصة"></span>':""}</div>`).join("")
     || `<div class="note" style="padding:0 6px">${FILES.length ? "مفيش صور هنا." : ""}</div>`;
   const nFlag = FILES.filter(f=>f.status==="flag").length, nErr = FILES.filter(f=>f.status==="error").length, nPend = FILES.filter(f=>f.status==="pending").length;
-  $("#countTxt").textContent = FILES.length ? `${photos(FILES.length)}${nFlag?` · ${nFlag} محتاجة مراجعة`:""}${nErr?` · ${nErr} فيها مشكلة`:""}${nPend?` · ${nPend} لسه بتتجهّز`:""}` : "";
+  $("#countTxt").textContent = FILES.length ? `${photos(FILES.length)}${nFlag?` · ${nFlag} محتاجة مراجعة`:""}${nErr?` · ${nErr} فيها مشكلة`:""}${nPend?(ACTIVE?` · ${nPend} لسه بتتجهّز`:` · ${nPend} ما اتقصتش`):""}` : "";
   const s = el.querySelector(".sel"); if(s) s.scrollIntoView({block:"nearest", inline:"nearest"});
 }
 $("#strip").addEventListener("click", e=>{ const t = e.target.closest(".th"); if(t) select(+t.dataset.i); });
@@ -758,11 +766,12 @@ async function runPreview(){
   const f = curFile();
   if(!f){ showStage(); return; }
   const token = ++pvToken;
-  const slow = setTimeout(()=>{ if(token===pvToken) busy(f.status==="pending" ? "بيقص الصورة… أول مرة بس بينزّل موديل القص (حوالي ١ جيجا)، فممكن تاخد كام دقيقة." : "بيحدّث المعاينة…"); }, f.status==="pending" ? 0 : 450);
+  const slow = setTimeout(()=>{ if(token===pvToken && (ACTIVE || f.status!=="pending")) busy(f.status==="pending" ? "بيقص الصورة… أول مرة بس بينزّل موديل القص (حوالي ١ جيجا)، فممكن تاخد كام دقيقة." : "بيحدّث المعاينة…"); }, f.status==="pending" ? 0 : 450);
   try{
     const r = await api("/api/preview", {settings:S, path:f.path, variant:pvVariant, long:previewLong()});
     if(token!==pvToken) return;
     pvData = r; showPreview();
+    $("#needStart").classList.toggle("hide", !r.needs_start);
     if(f.status==="pending") loadFiles();
   }catch(e){ if(token===pvToken){ busy(null); toast(e.message); } }
   finally{ clearTimeout(slow); if(token===pvToken) busy(null); }
@@ -931,11 +940,18 @@ async function poll(){
   const j = st.job;
   const running = j.running;
   $("#prog").classList.toggle("hide", !running);
-  $("#jobCancel").classList.toggle("hide", !running);
+  $("#jobCancel").classList.add("hide");
+  ACTIVE = !!st.active;
+  const rb = $("#runBtn");
+  rb.classList.toggle("hide", !FILES.length && !running);
+  const working = ACTIVE || running;
+  rb.textContent = working ? "⏸ وقّف" : "▶ ابدأ";
+  rb.classList.toggle("start", !working); rb.classList.toggle("stop", working);
   if(j.out_dir) lastOut = j.out_dir;
   $("#progFill").style.width = (j.total ? Math.round(j.done/j.total*100) : 0) + "%";
   const eta = j.eta!=null && running ? ` · فاضل ${mins(j.eta)}` : "";
-  let t = "جاهز";
+  const pend = FILES.filter(f=>f.status==="pending").length;
+  let t = !ACTIVE && pend ? `واقف. ${photos(pend)} لسه ما اتقصتش، دوس «ابدأ» لما تكون جاهز.` : "جاهز";
   if(running && j.kind==="prepare") t = `${j.phase==="بيجهّز"?"بيجهّز الصور للمعاينة":j.phase} ${j.done}/${j.total}${eta}`;
   else if(running) t = `${j.label==="Lightroom"?"جاية من Lightroom · ":""}Export ${j.done}/${j.total}${j.phase!=="شغال"&&j.phase!=="بيبدأ"?" · "+j.phase:""}${eta}${st.queue?` · ${st.queue} في الانتظار`:""}`;
   else if(j.kind==="export" && j.phase==="خلص") t = `خلص الـ export: ${photos(j.done)}${j.errors.length?`، و${j.errors.length} فيها مشكلة`:""}.`;
@@ -955,7 +971,18 @@ async function poll(){
   if(st.version!==ver){ const first = ver===-1; ver = st.version; if(!first) loadFiles(); }
   pollT = setTimeout(poll, running ? 700 : 1500);
 }
-$("#jobCancel").addEventListener("click", ()=>api("/api/cancel", {}));
+$("#jobCancel").addEventListener("click", ()=>api("/api/stop", {}));
+let ACTIVE = false;
+async function toggleRun(){
+  const working = ACTIVE || !$("#prog").classList.contains("hide");
+  try{
+    if(working){ await api("/api/stop", {}); ACTIVE = false; toast("وقف. مفيش أي صورة هتتقص لحد ما تدوس «ابدأ».", 3500); }
+    else { await api("/api/start", S); ACTIVE = true; $("#needStart").classList.add("hide"); schedulePreview(0); }
+  }catch(e){ toast(e.message); }
+  poll();
+}
+$("#runBtn").addEventListener("click", toggleRun);
+$("#needStartBtn").addEventListener("click", toggleRun);
 $("#jobOpen").addEventListener("click", ()=>api("/api/open", {path:lastOut}));
 
 /* ---------------- presets, lightroom, quit ---------------- */

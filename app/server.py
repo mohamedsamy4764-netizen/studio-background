@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import engine  # noqa: E402
 import lightroom  # noqa: E402
 import platform_io  # noqa: E402
+import photoshop as photoshop_mod  # noqa: E402
 
 ROOT = engine.ROOT
 STATIC = Path(__file__).parent / "static"
@@ -127,6 +128,8 @@ def notify(title: str, text: str):
 
 
 notice = {"id": 0, "text": "", "detail": ""}
+# Nothing is cut until the person presses Start; Stop really stops and nothing restarts.
+run_state = {"active": False}
 activity = {"t": time.time()}
 IDLE_QUIT_MINUTES = 30
 
@@ -177,6 +180,8 @@ engine.on_notice = engine_notice
 
 def enqueue(kind: str, s: dict, files: list[Path], plan=None, label=""):
     with lock:
+        if kind == "prepare" and not run_state["active"]:
+            return
         if kind == "prepare":
             if job["running"] and job["kind"] == "prepare" and job.get("key") == source_key(s):
                 return
@@ -204,6 +209,7 @@ def worker():
                 continue
             j = queue.pop(0)
             cancel_current.clear()
+            photoshop_mod.cancel_event.clear()
             job.update(kind=j["kind"], running=True, total=len(j["files"]), done=0, current="",
                        phase="بيبدأ", eta=None, errors=[], message="", out_dir="", written=0,
                        id=job["id"] + 1, key=j.get("key"), label=j.get("label", ""))
@@ -253,6 +259,10 @@ def run_prepare(j):
                 job["phase"] = "بيجهّز موديل القص (أول مرة بس بينزّل حوالي ١ جيجا)"
         try:
             engine.get_mask(f, sf)
+        except photoshop_mod.Cancelled:
+            with lock:
+                job["phase"] = "اتوقف"
+            return
         except Exception as e:
             with lock:
                 results[str(f)] = {"status": "error", "error": str(e), "notes": []}
@@ -288,6 +298,10 @@ def run_export(j):
             written += len(w)
             with lock:
                 results[str(f)] = {"status": "exported", "notes": notes, "error": ""}
+        except photoshop_mod.Cancelled:
+            with lock:
+                job["phase"] = "اتوقف"
+            break
         except engine.UserError as e:
             with lock:
                 job.update(phase="خطأ", message=str(e))
@@ -331,6 +345,10 @@ def run_inplace(j):
             note, _meta = engine.export_inplace(f, engine.with_override(s, ov.get(str(f))), seed=i)
             with lock:
                 results[str(f)] = {"status": "exported", "notes": [note] if note else [], "error": ""}
+        except photoshop_mod.Cancelled:
+            with lock:
+                job["phase"] = "اتوقف"
+            break
         except engine.UserError as e:
             with lock:
                 job.update(phase="خطأ", message=str(e))
@@ -382,6 +400,11 @@ def preview(body: dict):
     vi = int(body.get("variant", -1))
     variant = s["variants"][vi] if 0 <= vi < len(s["variants"]) else dict(engine.DEFAULT_VARIANT, resize="none")
     long = max(400, min(8000, int(body.get("long") or 1600)))
+    if not run_state["active"] and not engine.is_cut(f, sf):
+        img, _ = engine.open_image(f, max_long=long)
+        W, H = engine.full_size(f)
+        return {"needs_start": True, "before": to_data_url(img), "after": to_data_url(img), "flags": [],
+                "note": "", "same_frame": True, "full": [W, H], "size": list(img.size)}
     key = (str(f), f.stat().st_mtime_ns, sf["model"], bool(sf["hair"]), long)
     hit = _pv_cache.get(key)
     if hit is None:
@@ -408,6 +431,8 @@ def layers(body: dict):
     if not f.is_file():
         raise engine.UserError("الصورة دي مش موجودة.")
     sf = engine.with_override(s, overrides().get(str(f)))
+    if not run_state["active"] and not engine.is_cut(f, sf):
+        raise engine.UserError("الصورة دي لسه ما اتقصتش. دوس «ابدأ» الأول.")
     mask, fgfix, meta = engine.get_mask(f, sf)
     W, H = engine.full_size(f)
     img, _ = engine.open_image(f, max_long=1100)
@@ -475,7 +500,7 @@ def file_list(s: dict, start_prepare=True):
                     "flags": (meta or {}).get("flags", []), "override": str(f) in ov, "ov": ov.get(str(f)),
                     "exported": r.get("status") == "exported", "notes": r.get("notes", []),
                     "error": r.get("error", "")})
-    if start_prepare and missing:
+    if start_prepare and missing and run_state["active"]:
         enqueue("prepare", s, missing)
     return out
 
@@ -536,7 +561,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "queue": sum(1 for j in queue if j["kind"] == "export"),
                                        "version": version["n"], "settings_rev": version["settings"],
                                        "settings_reason": version["reason"],
-                                       "notice": dict(notice)})
+                                       "notice": dict(notice), "active": run_state["active"]})
         if u.path == "/api/thumb":
             qs = parse_qs(u.query)
             p = Path(qs.get("path", [""])[0]).expanduser()
@@ -631,11 +656,22 @@ class Handler(BaseHTTPRequestHandler):
             if time.time() - last_client["t"] > 6:
                 webbrowser.open(f"http://127.0.0.1:{self.server.server_address[1]}/")
             return {"ok": True}
-        if path == "/api/cancel":
+        if path in ("/api/cancel", "/api/stop"):
             with lock:
-                queue[:] = [j for j in queue if j["kind"] == "export"] if b.get("keep_queue") else []
+                run_state["active"] = False
+                queue[:] = []
             cancel_current.set()
-            return {"ok": True}
+            photoshop_mod.cancel_event.set()
+            bump()
+            return {"ok": True, "active": False}
+        if path == "/api/start":
+            with lock:
+                run_state["active"] = True
+            photoshop_mod.cancel_event.clear()
+            s = engine.merged(b) if b else settings_now()
+            file_list(s)          # queues the photos that aren't cut yet
+            bump()
+            return {"ok": True, "active": True}
         if path == "/api/photoshop":
             s = engine.with_override(engine.merged(b.get("settings")), overrides().get(b.get("path", "")))
             f = Path(b.get("path", ""))
