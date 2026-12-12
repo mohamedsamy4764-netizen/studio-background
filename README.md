@@ -6,6 +6,8 @@
 
 ---
 
+### 👉 صفحة التسطيب · Install page: **https://mohamedsamy4764-netizen.github.io/studio-background/**
+
 ## التسطيب بسطر واحد · One-line install
 
 **Mac** — افتح Terminal والصق · open Terminal and paste:

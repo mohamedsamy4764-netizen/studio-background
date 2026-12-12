@@ -8,15 +8,17 @@ OUT="${STUDIO_REPO_DIR:-$HOME/Library/Application Support/Studio Background/repo
 mkdir -p "$OUT"
 # keep .git if it is there, replace everything else
 find "$OUT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-mkdir -p "$OUT/app/static" "$OUT/tools"
+mkdir -p "$OUT/app/static" "$OUT/tools" "$OUT/docs"
 cp "$ROOT"/app/*.py "$OUT/app/"
 cp "$ROOT"/app/static/index.html "$ROOT"/app/static/i18n.json "$OUT/app/static/"
 cp "$ROOT"/tools/make_zip.sh "$ROOT"/tools/make_release.sh "$OUT/tools/"
+cp "$ROOT"/docs/index.html "$OUT/docs/"
+touch "$OUT/docs/.nojekyll"
 cp "$ROOT"/requirements.txt "$ROOT"/pyproject.toml "$ROOT"/Setup.command "$ROOT"/Setup.bat \
    "$ROOT"/README.txt "$ROOT"/README.md "$ROOT"/install.sh "$ROOT"/install.ps1 "$OUT/"
 chmod +x "$OUT/Setup.command" "$OUT/install.sh" "$OUT"/tools/*.sh
 for f in "$OUT/README.md" "$OUT/install.sh" "$OUT/install.ps1"; do
-  sed -i '' "s#__REPO__#$REPO#g" "$f"
+  sed -i "" "s#__REPO__#$REPO#g; s#__OWNER__#${REPO%%/*}#g" "$f"
 done
 cat > "$OUT/.gitignore" <<'EOF'
 data/
