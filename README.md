@@ -28,6 +28,16 @@ Run the same line again to update; your settings are kept.
 محتاج نت أول مرة بس (حوالي ١.٥ جيجا: البرنامج وموديل القص). بعد كده بيشتغل على جهازك، وصورك ما بتترفعش على أي حتة.
 Needs internet the first time only (about 1.5 GB: the app and the cutout model). After that it runs on your computer and your photos are never uploaded.
 
+## الربط بـ Lightroom (أول مرة بس) · Link to Lightroom (first time only)
+
+1. افتح البرنامج ودوس **«ربط بـ Lightroom»** في الشريط اللي فوق، لحد ما يبقى «مربوط بـ Lightroom ✓».
+   Open the app and press **Link to Lightroom** in the top bar.
+2. اقفل Lightroom وافتحه تاني. · Quit and reopen Lightroom.
+3. في شاشة Export: **Post-Processing ← After Export ← Studio Background** (مش «Open in Other Application»).
+   In the Export window: **Post-Processing → After Export → Studio Background** (not “Open in Other Application”).
+4. اعمل Export عادي: البرنامج بيفتح والصور جوّاه. اظبط على صورة، دوس «جهّز كل الصور»، وبعدين Export.
+   Export as usual: the app opens with the photos. Set up one photo, press “Prepare all photos”, then Export.
+
 ## إيه اللي فيه · What it does
 
 - **قص دقيق:** بيستخدم Photoshop اللي على جهازك لو موجود (Select Subject)، ولو مش موجود بيستخدم موديل القص اللي جوّاه. وبعدين بينضّف الحواف بالاستفادة من إن خلفية الاستوديو لونها معروف.

@@ -95,6 +95,12 @@ html[lang=en] .en{display:revert}
   .cmd{flex-direction:column}
   .copy{border-inline-start:0;border-top:1px solid var(--line2);padding:11px 16px}
 }
+.lr{margin:46px 0 0}
+.lr h2{font-size:22px;margin:0 0 6px;text-align:center}
+.lr .sub{color:var(--ink3);font-size:15px;margin:0 0 20px;text-align:center}
+.lr .panel{display:block}
+.pill{display:inline-block;padding:1px 9px;border-radius:6px;background:#2a2a2a;border:1px solid #444;font-size:14px;color:var(--ink);white-space:nowrap}
+.warn{margin-top:8px;font-size:13.5px;color:#e8c37a}
 .phone{display:none;margin:22px 0 0;padding:16px 18px;border-radius:14px;background:#26221a;border:1px solid #4a3f24;color:#f3e3bf;font-size:15px;text-align:start}
 .phone.show{display:block}
 .phone button{margin-top:10px;background:#f3e3bf;color:#1b1710;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
@@ -182,6 +188,35 @@ Studio Background: setting up...
     </div>
   </section>
 
+  <section class="lr" id="lightroom">
+    <h2><span class="ar">اربطه بـ Lightroom (أول مرة بس)</span><span class="en">Link it to Lightroom (first time only)</span></h2>
+    <p class="sub"><span class="ar">بعد الربط، أي export من Lightroom بيفتح البرنامج لوحده والصور جوّاه.</span><span class="en">After this, every Lightroom export opens the app with the photos in it.</span></p>
+    <div class="panel">
+      <ol class="steps">
+        <li>
+          <h3><span class="ar">افتح البرنامج ودوس «ربط بـ Lightroom»</span><span class="en">Open the app and press “Link to Lightroom”</span></h3>
+          <p><span class="ar">الزرار في الشريط اللي فوق. لما يتربط هيبقى مكتوب عليه</span><span class="en">It's in the top bar. Once linked it reads</span> <span class="pill"><span class="ar">مربوط بـ Lightroom ✓</span><span class="en">Linked to Lightroom ✓</span></span></p>
+          <p class="note"><span class="ar">لازم يكون عندك Lightroom Classic، ويكون اتفتح مرة واحدة على الأقل على الجهاز.</span><span class="en">You need Lightroom Classic, opened at least once on this computer.</span></p>
+        </li>
+        <li>
+          <h3><span class="ar">اقفل Lightroom وافتحه تاني</span><span class="en">Quit Lightroom and open it again</span></h3>
+          <p><span class="ar">عشان Lightroom يشوف البرنامج في قايمة الـ export.</span><span class="en">So Lightroom picks the app up in its export list.</span></p>
+        </li>
+        <li>
+          <h3><span class="ar">في شاشة Export اختار Studio Background</span><span class="en">In the Export window choose Studio Background</span></h3>
+          <p><span class="ar">انزل لآخر جزء</span><span class="en">Scroll down to</span> <span class="pill">Post-Processing</span><span class="ar">، وفي</span><span class="en">, and in</span> <span class="pill">After Export</span> <span class="ar">اختار</span><span class="en">choose</span> <span class="pill">Studio Background</span></p>
+          <p class="warn"><span class="ar">اختار «Studio Background» اللي تحت الخط، مش «Open in Other Application».</span><span class="en">Pick “Studio Background” below the line, not “Open in Other Application”.</span></p>
+          <p class="note"><span class="ar">نصيحة: احفظ الإعدادات دي كـ preset في Lightroom عشان ما تختارهاش كل مرة.</span><span class="en">Tip: save these settings as a Lightroom preset so you don't pick it every time.</span></p>
+        </li>
+        <li>
+          <h3><span class="ar">اعمل Export عادي</span><span class="en">Export as usual</span></h3>
+          <p><span class="ar">لما الـ export يخلص البرنامج بيفتح والصور جوّاه، وأول صورة بتتقص لوحدها عشان تشوف الخلفية عليها. اظبط الخلفية، دوس</span><span class="en">When the export finishes the app opens with the photos, and the first one is cut so you can see the background on it. Set the background, press</span> <span class="pill"><span class="ar">جهّز كل الصور</span><span class="en">Prepare all photos</span></span><span class="ar">، وبعدين</span><span class="en">, then</span> <span class="pill">Export</span></p>
+          <p class="note"><span class="ar">عايز نسخة PNG من غير خلفية كمان؟ علّم على «احفظ كمان نسخة PNG شفافة من غير خلفية» في شاشة الـ Export بتاعة البرنامج.</span><span class="en">Want a PNG with no background too? Tick “Also save a transparent PNG without background” in the app's Export window.</span></p>
+          <p class="note"><span class="ar">على الماك، أول مرة البرنامج يستخدم Photoshop هيسألك تسمحله يتحكم فيه: دوس OK.</span><span class="en">On a Mac, the first time the app uses Photoshop, macOS asks to let it control Photoshop: press OK.</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
   <section class="features">
     <div class="feat"><b><span class="ar">قص زي Photoshop</span><span class="en">Photoshop-grade cutouts</span></b><span><span class="ar">بيستخدم Photoshop اللي على جهازك لو موجود، ولو مش موجود بيقص بنفسه، وبينضّف الحواف من أثر الخلفية القديمة.</span><span class="en">Uses your own Photoshop when installed, otherwise its own cutter, and cleans the old backdrop out of the edges.</span></span></div>
     <div class="feat"><b><span class="ar">خلفيات جاهزة</span><span class="en">Ready-made backgrounds</span></b><span><span class="ar">Radial، Linear، قماش مرسوم، ٣ ألوان، نور ورا الشخص، وأرضية.</span><span class="en">Radial, linear, painted canvas, three-colour, light behind the person, and a floor.</span></span></div>

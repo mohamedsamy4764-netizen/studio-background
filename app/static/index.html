@@ -736,7 +736,7 @@ function renderStrip(){
     || `<div class="note" style="padding:0 6px">${FILES.length ? "مفيش صور هنا." : ""}</div>`;
   const nFlag = FILES.filter(f=>f.status==="flag").length, nErr = FILES.filter(f=>f.status==="error").length, nPend = FILES.filter(f=>f.status==="pending").length;
   $("#countTxt").textContent = FILES.length ? `${photos(FILES.length)}${nFlag?` · ${nFlag} محتاجة مراجعة`:""}${nErr?` · ${nErr} فيها مشكلة`:""}${nPend?(ACTIVE?` · ${nPend} لسه بتتجهّز`:` · ${nPend} ما اتقصتش`):""}` : "";
-  const s = el.querySelector(".sel"); if(s) s.scrollIntoView({block:"nearest", inline:"center"});
+  const s = el.querySelector(".sel"); if(s){ const sr=el.getBoundingClientRect(), tr=s.getBoundingClientRect(); el.scrollLeft += (tr.left + tr.width/2) - (sr.left + sr.width/2); }  // scroll the strip only, never the page
 }
 $("#strip").addEventListener("wheel", e=>{ const el=e.currentTarget; if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ e.preventDefault(); el.scrollBy({left:(document.dir==="rtl"||getComputedStyle(el).direction==="rtl"?-1:1)*e.deltaY*2, behavior:"auto"}); } }, {passive:false});
 $("#strip").addEventListener("click", e=>{ const t = e.target.closest(".th"); if(t) select(+t.dataset.i); });

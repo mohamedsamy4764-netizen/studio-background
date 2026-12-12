@@ -763,7 +763,8 @@ def main():
     PORT_FILE.write_text(str(port))
     server_ref["srv"] = srv
     try:
-        lightroom.ensure_app(ROOT)
+        if not os.environ.get("STUDIO_KEEP_APPS"):   # test copies set this so they don't take over Lightroom's helper
+            lightroom.ensure_app(ROOT)
     except Exception as e:
         print(tr("ما قدرناش نجهّز برنامج Lightroom:"), e)
     trim_log()
