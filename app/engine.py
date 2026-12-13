@@ -51,7 +51,7 @@ DEFAULTS = {
     "variants": [DEFAULT_VARIANT],
     "naming": "keep", "suffix": "_final", "custom_name": "", "start_num": 1,
     "conflict": "number", "keep_meta": True, "cutouts": False, "cutouts_dir": "PNG", "notify": True,
-    "clear_on_quit": True,
+    "clear_on_quit": False,
     "lang": "ar",
 }
 
@@ -423,10 +423,11 @@ def cache_size() -> int:
 
 
 def clean_cache(everything: bool = False, keep: set | None = None) -> int:
-    """Delete cache files: all of them, or the old ones and the oldest above the size limit.
-    Returns the bytes freed. Files of photos in `keep` (paths) are kept when trimming."""
+    """Delete the cache — only when the person asks for it (everything=True).
+    No automatic trimming by size or age: with a big session (400+ photos) trimming deleted
+    cut photos while the person was still working. Returns the bytes freed."""
     import time as _t
-    if not CACHE.exists():
+    if not CACHE.exists() or not everything:
         return 0
     files = [f for f in CACHE.iterdir() if f.is_file()]
     freed = 0

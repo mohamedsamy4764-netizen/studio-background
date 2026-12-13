@@ -148,14 +148,9 @@ def idle_watch():
 
 
 def on_quit():
-    """Housekeeping when the app closes."""
-    try:
-        if settings_now().get("clear_on_quit", True):
-            engine.clean_cache(everything=True)
-        else:
-            engine.clean_cache()
-    except Exception:
-        pass
+    """Nothing is deleted when the app closes: the cut photos stay until the person
+    presses «امسح الشغل المؤقت»."""
+    return
 
 
 def trim_log():
@@ -773,7 +768,6 @@ def main():
     except Exception:
         pass
     threading.Thread(target=worker, daemon=True).start()
-    threading.Thread(target=idle_watch, daemon=True).start()
     print(tr(f"Studio Background شغال على {url}"))
     print(tr("سيب الشباك ده مفتوح طول ما إنت شغال. اقفله لما تخلص."))
     if "--no-browser" not in sys.argv:

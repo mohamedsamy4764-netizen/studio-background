@@ -167,7 +167,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#333;bord
   <button class="ghost" id="redoBtn" title="تقدّم خطوة (⇧⌘Z)" disabled>↷</button>
   <span class="sep"></span>
   <button class="ghost" id="langBtn" title="Language / اللغة">English</button>
-  <button class="ghost" id="cacheBtn" title="الملفات المؤقتة اللي البرنامج حافظها عشان يبقى أسرع. دوس عشان تمسحها.">مؤقت: …</button>
+  <button class="ghost" id="cacheBtn" title="الصور اللي اتقصت محفوظة هنا ومش بتتمسح لوحدها. لما تخلص المشروع دوس هنا عشان تمسحها وتفضّي المساحة.">🗑 امسح الشغل المؤقت</button>
   <button class="ghost" id="quitBtn" title="يقفل البرنامج">اقفل</button>
   <button class="primary" id="exportBtn">Export</button>
 </header>
@@ -407,7 +407,6 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:#333;bord
         <div class="note" id="pngWhere" style="margin-top:0"></div>
       </div>
       <label class="chk"><input type="checkbox" data-k="notify">إشعار وصوت لما يخلص</label>
-      <label class="chk"><input type="checkbox" data-k="clear_on_quit">امسح الملفات المؤقتة لما أقفل البرنامج</label>
     </div>
     <div class="note" id="exSummary" style="color:var(--ink2);direction:rtl"></div>
     <div class="err hide" id="exErr"></div>
@@ -1008,7 +1007,7 @@ $("#lrBtn").addEventListener("click", async()=>{
   try{ const r = await api("/api/lightroom/install", {}); LR = r; lrLabel(); toast(r.message, 10000); }catch(e){ toast(e.message); }
 });
 $("#quitBtn").addEventListener("click", async()=>{
-  if(!confirm("تقفل البرنامج؟ أي export شغال هيقف" + (S.clear_on_quit ? "، والملفات المؤقتة هتتمسح." : "."))) return;
+  if(!confirm("تقفل البرنامج؟ أي export شغال هيقف. الصور اللي اتقصت هتفضل محفوظة.")) return;
   try{ await api("/api/quit", {}); }catch(e){}
   document.body.innerHTML = '<div style="height:100vh;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:15px">البرنامج اتقفل. افتح Studio Background تاني وقت ما تحتاجه.</div>';
 });
@@ -1164,9 +1163,9 @@ $$("#zoomSeg button").forEach(b=>b.addEventListener("click",()=>setZoom(+b.datas
 
 /* ---------------- temporary files ---------------- */
 const mb = b => b < 1024*1024 ? "أقل من ١ ميجا" : b < 1024**3 ? `${Math.round(b/1024/1024)} ميجا` : `${(b/1024**3).toFixed(1)} جيجا`;
-async function cacheInfo(){ try{ const r = await api("/api/cache"); $("#cacheBtn").textContent = "مؤقت: " + mb(r.size); }catch(e){} }
+async function cacheInfo(){ try{ const r = await api("/api/cache"); $("#cacheBtn").textContent = "🗑 امسح الشغل المؤقت (" + mb(r.size) + ")"; }catch(e){} }
 $("#cacheBtn").addEventListener("click", async()=>{
-  if(!confirm("تمسح الملفات المؤقتة؟ الصور هتتقص تاني لما تفتحها، وده بياخد شوية وقت. صورك والـ export مش هيتلمسوا.")) return;
+  if(!confirm("تمسح الشغل المؤقت؟ كل الصور اللي اتقصت هتتمسح ولازم تتقص من الأول. اعمل كده بس لما تخلص المشروع. صورك الأصلية والـ export مش هيتلمسوا.")) return;
   try{ const r = await api("/api/cache/clear", {}); toast(`اتمسح ${mb(r.freed)}.`); cacheInfo(); loadFiles(); }catch(e){ toast(e.message); }
 });
 setInterval(cacheInfo, 20000);

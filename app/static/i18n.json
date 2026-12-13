@@ -318,9 +318,17 @@
   "وقف. من دلوقتي الصورة اللي واقف عليها بس هي اللي هتتقص.": "Stopped. From now on only the photo you're on gets cut.",
   "بيقص الصورة دي بس…": "Cutting this photo only…",
   "بيقص الصورة…": "Cutting the photo…",
-  "اتنقلت لصورة تانية.": "You moved to another photo."
+  "اتنقلت لصورة تانية.": "You moved to another photo.",
+  "🗑 امسح الشغل المؤقت": "🗑 Clear work cache",
+  "الصور اللي اتقصت محفوظة هنا ومش بتتمسح لوحدها. لما تخلص المشروع دوس هنا عشان تمسحها وتفضّي المساحة.": "Cut photos are kept here and never deleted on their own. When the project is done, click to delete them and free the space.",
+  "تمسح الشغل المؤقت؟ كل الصور اللي اتقصت هتتمسح ولازم تتقص من الأول. اعمل كده بس لما تخلص المشروع. صورك الأصلية والـ export مش هيتلمسوا.": "Clear the work cache? Every cut photo will be deleted and has to be cut again. Only do this when the project is done. Your original photos and exports are not touched.",
+  "تقفل البرنامج؟ أي export شغال هيقف. الصور اللي اتقصت هتفضل محفوظة.": "Quit the app? Any export running will stop. Cut photos stay saved."
  },
  "patterns": [
+  [
+   "^🗑 امسح الشغل المؤقت \\(",
+   "🗑 Clear work cache ("
+  ],
   [
    "^(.+) لسه ما اتقصتش\\. الصورة اللي واقف عليها بس هي اللي بتتقص\\.$",
    "$1 not cut yet. Only the photo you're on gets cut."
